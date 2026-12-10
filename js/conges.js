@@ -5,7 +5,7 @@
   var CG_PALETTE=["#92D050","#00B050","#FF0000","#FFC000","#FFFF00","#94A3B8"];
   var CG_DEFTYPES=[{c:"CP",col:CG_COLORS.CP,quota:25},{c:"RTT",col:CG_COLORS.RTT,quota:10},{c:"CSS",col:CG_COLORS.CSS,quota:0},{c:"MAL",col:CG_COLORS.MAL,quota:0},{c:"PREV",col:CG_COLORS.PREV,quota:0,impute:true},{c:"FRAC",col:CG_COLORS.FRAC,quota:0}];
   var congesYear=(new Date()).getFullYear(),congesActive="CP",congesDrag=false,congesPaintVal=null,congesReadOnly=false;
-  var cgJFCur=null,cgVacCur=null,CG_VACCOL="#c084fc",congesAsOf="",congesAnchor=null,congesLast=null,cgPrevCells=[],cgDrag=null,cgSetPop=null,cgArchOpen=false,cgVacByDay={},cgTipHideTimer=null,cgTipVac=null,congesVacView=false,congesEditMode=false,cgSolTips={},cgVacTapAnchor=null,cgSolView=(function(){try{return localStorage.getItem("cg-sol-view")||"bars";}catch(e){return "bars";}})();
+  var cgJFCur=null,cgVacCur=null,CG_VACCOL="#c084fc",CG_SEJCOL="#3B82F6",cgSejOpenId=null,congesAsOf="",congesAnchor=null,congesLast=null,cgPrevCells=[],cgDrag=null,cgSetPop=null,cgArchOpen=false,cgVacByDay={},cgTipHideTimer=null,cgTipVac=null,congesVacView=false,congesEditMode=false,cgSolTips={},cgVacTapAnchor=null,cgSolView=(function(){try{return localStorage.getItem("cg-sol-view")||"bars";}catch(e){return "bars";}})();
   var CONGES_KEY="conges-store-v1",congesData=null,congesTimer=null,congesLastJson=null,congesUnsub=null,congesPendingRemote=null;
   /* Meme garde que save() (core.js) : rien vers Firestore avant d'avoir recu le document. */
   var congesCloudReady=false,congesOfflineDirty=false;
@@ -99,6 +99,47 @@
     var out=[],i=0;while(i<days.length){if(!days[i].off){i++;continue;}var j=i;while(j<days.length&&days[j].off)j++;var run=days.slice(i,j);if(run.some(function(x){return x.posed;}))out.push({s:run[0],e:run[run.length-1],tot:run.length,posed:run.filter(function(x){return x.posed;}).length});i=j;}
     return out;
   }
+  /* Pauses : jours posés (hors maladie, qui n'est pas une pause choisie) prolongés des week-ends
+     et fériés qui les touchent. Indices en jours de l'année (0 = 1er janvier). */
+  function cgPauses(y){var jf=cgJF(y),out=[],cur=null,dt=new Date(y,0,1),i=0;
+    while(dt.getFullYear()===y){var m=dt.getMonth(),d=dt.getDate(),g=dt.getDay(),code=cgGet(y,m,d),posed=!!(code&&cgCellCode(code)!=="MAL"),rest=posed||g===0||g===6||!!jf[m+"-"+d];
+      if(rest){if(!cur)cur={s:i,e:i,posed:false};cur.e=i;if(posed)cur.posed=true;}
+      else if(cur){if(cur.posed)out.push(cur);cur=null;}
+      dt.setDate(dt.getDate()+1);i++;}
+    if(cur&&cur.posed)out.push(cur);return out;}
+  function cgDoyDate(y,i){return new Date(y,0,1+i);}
+  function cgGaps(y){var p=cgPauses(y),g=[],k;for(k=1;k<p.length;k++)if(p[k].s-p[k-1].e>1)g.push({a:p[k-1].e+1,b:p[k].s-1,len:p[k].s-p[k-1].e-1});return g;}
+  /* "12 sem." en grand, "12 s." sur téléphone (la fin du mot est masquée par le CSS) */
+  function cgGapLabel(n){return n>=14?(Math.round(n/7)+' s<span class="cg-gapx">em</span>.'):(n+" j");}
+  /* Colonne de droite : accolades du temps entre deux pauses, découpées par ligne de mois */
+  function cgGapCells(y){var gaps=cgGaps(y),cells=[],m,longest=0;for(m=0;m<12;m++)cells.push("");
+    gaps.forEach(function(g){if(g.len>longest)longest=g.len;});
+    gaps.forEach(function(g){var A=cgDoyDate(y,g.a),B=cgDoyDate(y,g.b),mA=A.getMonth(),mB=B.getMonth(),mid=cgDoyDate(y,Math.floor((g.a+g.b)/2)),mm=mid.getMonth();
+      var tip=g.len+" jours sans pause, du "+A.getDate()+" "+CG_MN[mA]+" au "+B.getDate()+" "+CG_MN[mB];
+      for(m=mA;m<=mB;m++){
+        var top=(m===mA)?((A.getDate()-1)/cgDIM(y,m)*100).toFixed(1)+"%":"-6px",bot=(m===mB)?((1-B.getDate()/cgDIM(y,m))*100).toFixed(1)+"%":"-6px";
+        cells[m]+='<i class="cg-gapseg'+(m===mA?" s":"")+(m===mB?" e":"")+'" style="top:'+top+';bottom:'+bot+'" title="'+esc(tip)+'"></i>';
+      }
+      var pos=((mid.getDate()-0.5)/cgDIM(y,mm)*100).toFixed(1);
+      cells[mm]+='<span class="cg-gapl'+(g.len===longest?" max":"")+'" style="top:'+pos+'%" title="'+esc(tip)+'">'+cgGapLabel(g.len)+'</span>';
+    });
+    return cells;}
+  /* Phrase du haut : prochaine pause (à partir d'aujourd'hui, quelle que soit l'année affichée) et jours à poser */
+  function cgSummaryHTML(){var now=new Date(),ty=now.getFullYear(),t0=new Date(ty,now.getMonth(),now.getDate()),next=null,cur=null,parts=[];
+    [ty,ty+1].forEach(function(y){if(next)return;cgPauses(y).forEach(function(p){if(next)return;var s0=cgDoyDate(y,p.s),e0=cgDoyDate(y,p.e);if(e0<t0)return;if(s0<=t0){if(!cur)cur={s:s0,e:e0};return;}next={s:s0,e:e0};});});
+    function sejName(a,b){var n="";(ensureConges().vacs||[]).forEach(function(v){if(n)return;var vs=cgVD(v.s),ve=cgVD(v.e);if(vs<=b&&ve>=a&&v.label&&v.label.trim())n=v.label.trim();});return n;}
+    if(cur){var nc=sejName(cur.s,cur.e);parts.push('<b>En pause</b> jusqu’au '+cur.e.getDate()+" "+CG_MN[cur.e.getMonth()]+(nc?" ("+esc(nc)+")":""));}
+    else if(next){var dn=Math.round((next.s-t0)/86400000),nn=sejName(next.s,next.e);parts.push("Prochaine pause <b>"+(dn===1?"demain":"dans "+dn+" jours")+"</b>"+(nn?" ("+esc(nn)+")":""));}
+    var sc=cgScan(null),rest=[];
+    ensureConges().balances.forEach(function(b){if(b.archived||!(b.days>0))return;var r=b.days-(sc.byCompte[b.id]||0);if(r>0)rest.push("<b>"+cgFmtDays(r)+" j</b> de "+esc(cgCatLabel(b)));});
+    if(rest.length)parts.push((rest.length>1?rest.slice(0,-1).join(", ")+" et "+rest[rest.length-1]:rest[0])+" à poser");
+    return parts.join(" · ");}
+  /* Texte d'aide sous les boutons de l'Édition, selon le bouton choisi */
+  function cgHintText(brushes){var a=congesActive,touch=cgTouchScreen();
+    if(a==="__vac")return touch?"Touche le premier jour, puis le dernier, pour créer un séjour. Touche le nom d’un séjour pour le modifier.":"Glisse du premier au dernier jour pour créer un séjour. Clique sur le nom d’un séjour pour le renommer, changer ses dates ou le supprimer.";
+    if(a==="__e")return touch?"Touche un jour pour l’effacer.":"Glisse sur les jours à effacer.";
+    var br=brushes.filter(function(x){return x.val===a;})[0],lb=br?"<b>"+esc(br.label)+"</b>":"ce congé";
+    return touch?"Touche un jour pour poser du "+lb+" ; touche-le encore : matin, après-midi, effacé.":"Glisse sur les jours pour poser du "+lb+". Un clic sur un jour posé le passe en matin, puis après-midi, puis l’efface.";}
   function renderConges(){
     var grid=document.getElementById("cg-grid");if(!grid)return;
     if(congesDrag)return;
@@ -111,23 +152,20 @@
     var sdv=document.getElementById("cg-set-div");if(sdv)sdv.hidden=congesReadOnly;
     var modesEl=document.getElementById("cg-modes");
     if(modesEl){
-      var VEYE='<svg viewBox="0 0 24 24" width="13" height="13" style="display:block" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
-      var vacBtn='<button type="button" class="cg-vacbtn'+(congesVacView?" on":"")+'" data-cg-vactoggle>'+VEYE+' Vue vacances</button>';
+      var sum=cgSummaryHTML(),vacBtn=sum?'<span class="cg-sum">'+sum+'</span>':'';
       var left=congesReadOnly
         ?'<span class="cg-modeinfo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Consultation uniquement</span>'
         :'<div class="cg-modeseg"><button type="button" class="cg-modebtn'+(!congesEditMode?" on":"")+'" data-cg-mode="view">Consultation</button><button type="button" class="cg-modebtn'+(congesEditMode?" on":"")+'" data-cg-mode="edit">Édition</button></div>';
       modesEl.innerHTML=left+vacBtn;
     }
+    if(modEl)modEl.classList.toggle("cg-edit-on",!cgViewOnly());
     var brushes=cgBrushes();
     if(cgViewOnly())congesActive=null;
-    else if(congesVacView)congesActive="__vac";
     else if(congesActive!=="__e"&&congesActive!=="__vac"&&!brushes.some(function(br){return br.val===congesActive;}))congesActive=brushes.length?brushes[0].val:"__e";
     var sc=cgScan(null),pal="";
     if(congesReadOnly){pal="";}
-    else if(!congesEditMode){pal='<span class="cg-palhint">Passe en « Édition » pour modifier les congés</span>';}
-    else if(congesVacView){
-      pal='<span class="cg-pb cg-vacbrush sel" data-cg-t="__vac" style="background:'+rgba(CG_VACCOL,0.14)+';border-color:'+rgba(CG_VACCOL,0.55)+';color:'+shade(CG_VACCOL,0.42)+'"><span class="dot" style="background:'+CG_VACCOL+'"></span>Vacances</span>';
-    }else{
+    else if(!congesEditMode){pal="";}
+    else{
       pal='<div class="cg-palwrap"><div class="cg-palscroll">';
       pal+=brushes.map(function(br){var t=cgType(br.type),col=br.impute?"#9aa0a8":(t?t.col:"#cbd5e1");
         var cntHtml='';if(br.compte&&br.compte.days>0){var restc=br.compte.days-(sc.byCompte[br.compte.id]||0);cntHtml=' <span class="cnt">'+cgFmtDays(restc)+'</span>';}
@@ -137,17 +175,18 @@
       }).join("");
       pal+='<span class="cg-pb cg-eraser'+(congesActive==="__e"?" sel":"")+'" data-cg-t="__e" title="Effacer"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 20H20"/><path d="M4.7 15.3l4 4a1.5 1.5 0 0 0 2.1 0l8.5-8.5a1.5 1.5 0 0 0 0-2.1l-4-4a1.5 1.5 0 0 0-2.1 0L4.7 13.2a1.5 1.5 0 0 0 0 2.1z"/><path d="M9 10l5 5"/></svg>Effacer</span>';
       pal+='<span class="cg-palsep" aria-hidden="true"></span>';
-      var vsel=(congesActive==="__vac"),vstl=vsel?('background:'+rgba(CG_VACCOL,0.14)+';border-color:'+rgba(CG_VACCOL,0.55)+';color:'+shade(CG_VACCOL,0.42)):'';
-      pal+='<span class="cg-pb cg-vacbrush'+(vsel?" sel":"")+'" data-cg-t="__vac"'+(vstl?' style="'+vstl+'"':'')+'><span class="dot" style="background:'+CG_VACCOL+'"></span>Vacances</span>';
-      pal+='</div></div>';
+      var vsel=(congesActive==="__vac"),vstl=vsel?('background:'+rgba(CG_SEJCOL,0.14)+';border-color:'+rgba(CG_SEJCOL,0.55)+';color:'+shade(CG_SEJCOL,0.42)):'';
+      pal+='<span class="cg-pb cg-vacbrush'+(vsel?" sel":"")+'" data-cg-t="__vac"'+(vstl?' style="'+vstl+'"':'')+'><i class="cg-sejico"></i>Séjour</span>';
+      pal+='</div></div><p class="cg-hint">'+cgHintText(brushes)+'</p>';
     }
     document.getElementById("cg-pal").innerHTML=pal;
     var tdy=new Date(),tY=tdy.getFullYear(),tM=tdy.getMonth(),tD=tdy.getDate();
-    var h='<tr><th class="cg-mh cg-corner"></th>';for(var dh=1;dh<=31;dh++)h+='<th class="cg-dh" data-cg-d="'+dh+'">'+dh+'</th>';h+='</tr>';
+    var gapCells=cgGapCells(y);
+    var h='<tr><th class="cg-mh cg-corner"></th>';for(var dh=1;dh<=31;dh++)h+='<th class="cg-dh" data-cg-d="'+dh+'">'+dh+'</th>';h+='<th class="cg-gh"></th></tr>';
     for(var m=0;m<12;m++){h+='<tr class="cg-row" data-cg-m="'+m+'"><th class="cg-mh">'+CG_MFULL[m]+'</th>';var dim=cgDIM(y,m);
       for(var d=1;d<=31;d++){
         if(d>dim){h+='<td class="cg-cell off"></td>';continue;}
-        var code=cgGet(y,m,d),pp=code?cgParse(code):null,isjf=!!jf[m+"-"+d],wd=new Date(y,m,d).getDay(),we=(wd===0||wd===6),onvac=!!cgVacCur[m+"-"+d],showCode=(code&&!congesVacView);
+        var code=cgGet(y,m,d),pp=code?cgParse(code):null,isjf=!!jf[m+"-"+d],wd=new Date(y,m,d).getDay(),we=(wd===0||wd===6),onvac=!!cgVacCur[m+"-"+d],showCode=!!code;
         var istd=(y===tY&&m===tM&&d===tD);
         var cls="cg-cell";if(we&&!showCode&&!isjf)cls+=" we";if(isjf&&!showCode)cls+=" hol";if(showCode)cls+=" lv";if(istd)cls+=" today";
         var st="";if(showCode){
@@ -172,7 +211,7 @@
         var title="";
         h+='<td class="'+cls+'" data-cg-m="'+m+'" data-cg-d="'+d+'"'+(title?' title="'+title+'"':"")+(st?' style="'+st+'"':"")+'></td>';
       }
-      h+='</tr>';
+      h+='<td class="cg-gap">'+gapCells[m]+'</td></tr>';
     }
     grid.innerHTML=h;
     cgRenderVacOverlay();renderCongesSol();
@@ -193,26 +232,57 @@
         var fc=grid.querySelector('.cg-cell[data-cg-m="'+sg.m+'"][data-cg-d="'+sg.a+'"]'),lc=grid.querySelector('.cg-cell[data-cg-m="'+sg.m+'"][data-cg-d="'+sg.b+'"]');
         if(!fc||!lc)return;
         var fr=fc.getBoundingClientRect(),lr=lc.getBoundingClientRect();
-        if(congesVacView){
-          var bl=fr.left-wr.left,bt=fr.top-wr.top,bw=lr.right-fr.left,bh=fr.height;
-          var bar=document.createElement("div");bar.className="cg-vacbar";bar.style.cssText="left:"+bl+"px;top:"+bt+"px;width:"+bw+"px;height:"+bh+"px;";ov.appendChild(bar);
-          if(si===0){
-            var txt=(v.label&&v.label.trim())?v.label:"(sans nom)";
-            var lab=document.createElement("span");lab.className="cg-vacbar-lbl";lab.textContent=txt;bar.appendChild(lab);
-            if(lab.scrollWidth>bw-10){
-              bar.removeChild(lab);
-              var out=document.createElement("div");out.className="cg-vaclabel-out";out.textContent=txt;ov.appendChild(out);
-              var ow=out.offsetWidth,rl=lr.right-wr.left+6,ww=wrap?wrap.offsetWidth:99999;
-              out.style.left=((rl+ow<=ww)?rl:Math.max(0,bl-ow-6))+"px";
-              out.style.top=(bt+(bh-out.offsetHeight)/2)+"px";
-            }
-          }
-        }else{
-          var halo=document.createElement("div");halo.className="cg-halo";halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";ov.appendChild(halo);
+        {
+          var halo=document.createElement("div");halo.className="cg-halo";halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";if(v.id===cgSejOpenId)halo.className+=" on";ov.appendChild(halo);
+          if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-10)+"px";ov.appendChild(tag);}
         }
       });
     });
+    if(cgSejOpenId)cgSejPlace();
   }
+  function cgSejDates(v){var tot=Math.round((cgVD(v.e)-cgVD(v.s))/86400000)+1;return v.s.d+" "+CG_MN[v.s.m]+(tot>1?" → "+v.e.d+" "+CG_MN[v.e.m]:"")+" · "+tot+" jour"+(tot>1?"s":"");}
+  function cgSejById(id){return (ensureConges().vacs||[]).filter(function(x){return x.id===id;})[0]||null;}
+  function cgIso(o){return o.y+"-"+(o.m<9?"0":"")+(o.m+1)+"-"+(o.d<10?"0":"")+o.d;}
+  function cgSejInfo(v){var tot=Math.round((cgVD(v.e)-cgVD(v.s))/86400000)+1,posed=0,dt=cgVD(v.s),end=cgVD(v.e);
+    while(dt<=end){var code=cgGet(dt.getFullYear(),dt.getMonth(),dt.getDate());if(code)posed+=cgFrac(code);dt.setDate(dt.getDate()+1);}
+    return tot+" jour"+(tot>1?"s":"")+", "+(posed?"dont "+cgFmtDays(posed)+" jour"+(posed>1?"s":"")+" de congé posé"+(posed>1?"s":""):"sans congé posé");}
+  /* Bulle d'un séjour : nom, dates, suppression. Bulle sous le séjour sur ordinateur, panneau du bas sur téléphone. */
+  function cgSejOpen(id,isNew){var v=cgSejById(id),pop=document.getElementById("cg-sejpop"),back=document.getElementById("cg-sejback");if(!v||!pop)return;
+    cgHideVacUI();cgSejOpenId=id;
+    pop.innerHTML='<div class="cg-sp-head"><i class="cg-sejico"></i><span>Séjour</span><button type="button" class="cg-sp-x" data-cg-sp="close" aria-label="Fermer">×</button></div>'
+      +'<label class="cg-sp-f"><span>Nom</span><input type="text" class="cg-sp-name" value="'+esc(v.label||"")+'" placeholder="Nommer le séjour" autocomplete="off"></label>'
+      +'<div class="cg-sp-dates"><label class="cg-sp-f"><span>Du</span><input type="date" class="cg-sp-s" value="'+cgIso(v.s)+'"></label><label class="cg-sp-f"><span>Au</span><input type="date" class="cg-sp-e" value="'+cgIso(v.e)+'"></label></div>'
+      +'<div class="cg-sp-info">'+esc(cgSejInfo(v))+'</div>'
+      +'<div class="cg-sp-foot"><button type="button" class="cg-sp-del" data-cg-sp="del">Supprimer le séjour</button><button type="button" class="btn primary sm" data-cg-sp="close">OK</button></div>';
+    pop.hidden=false;if(back)back.hidden=false;
+    cgRenderVacOverlay();
+    if(isNew){var inp=pop.querySelector(".cg-sp-name");if(inp)setTimeout(function(){inp.focus();},0);}
+  }
+  function cgSejClose(){var pop=document.getElementById("cg-sejpop"),back=document.getElementById("cg-sejback");if(!cgSejOpenId&&pop&&pop.hidden)return;cgSejOpenId=null;if(pop){pop.hidden=true;pop.innerHTML="";}if(back)back.hidden=true;cgRenderVacOverlay();if(congesPendingRemote&&!isEditing()){var pr=congesPendingRemote;congesPendingRemote=null;applyCongesRemote(pr);}}
+  function cgSejPlace(){var pop=document.getElementById("cg-sejpop");if(!pop||pop.hidden)return;
+    if(!cgSejById(cgSejOpenId)){cgSejClose();return;}
+    if(window.matchMedia&&window.matchMedia("(max-width:640px)").matches){pop.style.left="";pop.style.top="";return;}
+    var ov=document.getElementById("cg-vac-ov"),halo=null,tag=ov?ov.querySelector('.cg-sejtag[data-cg-sej="'+cgSejOpenId+'"]'):null;
+    if(ov)Array.prototype.forEach.call(ov.querySelectorAll(".cg-halo.on"),function(h){if(!halo)halo=h;});
+    if(!tag||!halo){pop.style.left="50%";pop.style.top="30%";return;}
+    var tr=tag.getBoundingClientRect(),hr=halo.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,W=window.innerWidth,H=window.innerHeight;
+    var left=Math.max(8,Math.min(tr.left-8,W-pw-8)),top=hr.bottom+8;if(top+ph>H-8&&tr.top-ph-8>8)top=tr.top-ph-8;
+    pop.style.left=left+"px";pop.style.top=top+"px";}
+  /* Bulle qui compte les jours pendant le glisser */
+  function cgDragText(cells){var act=congesActive,y=congesYear,n=0,add=0;
+    if(act==="__vac")return cells.length+" jour"+(cells.length>1?"s":"")+" de séjour";
+    var cid=(act&&act.indexOf("i:")!==0&&act.indexOf("t:")!==0&&act!=="__e")?act:null;
+    cells.forEach(function(c){var wd=new Date(y,c.m,c.d).getDay();if(wd===0||wd===6)return;if(cgJFCur&&cgJFCur[c.m+"-"+c.d])return;var cur=cgGet(y,c.m,c.d);if(cgCellArchived(cur))return;
+      if(act==="__e"){if(cur)n+=cgFrac(cur);return;}n++;if(cid)add+=(cur&&cgCompteId(cur)===cid)?(1-cgFrac(cur)):1;});
+    if(act==="__e")return cgFmtDays(n)+" j à effacer";
+    var br=cgBrushes().filter(function(x){return x.val===act;})[0],t=cgFmtDays(n)+" j de "+(br?br.label:"congé");
+    if(cid){var b=cgBal(cid);if(b&&b.days>0){var r=b.days-(cgScan(null).byCompte[cid]||0)-add;t+=r>=0?" · il en restera "+cgFmtDays(r):" · solde dépassé de "+cgFmtDays(-r);}}
+    return t;}
+  function cgDragTip(cells,td){var tip=document.getElementById("cg-dragtip");if(!tip)return;if(!td||cells.length<2){tip.hidden=true;return;}
+    tip.textContent=cgDragText(cells);tip.hidden=false;var r=td.getBoundingClientRect(),w=tip.offsetWidth;
+    if(r.right+8+w<=window.innerWidth-8){tip.style.left=(r.right+8)+"px";}else{tip.style.left=Math.max(8,r.left-8-w)+"px";}
+    tip.style.top=(r.top+r.height/2-tip.offsetHeight/2)+"px";}
+  function cgDragTipHide(){var tip=document.getElementById("cg-dragtip");if(tip)tip.hidden=true;}
   function renderCongesSol(){
     var el=document.getElementById("cg-sol");if(!el)return;var c=ensureConges();
     var cut=null;
@@ -360,18 +430,10 @@
   function cgClearHover(){cgClearCols();cgHideVacUI();}
   function cgHideVacUI(){if(cgTipHideTimer){clearTimeout(cgTipHideTimer);cgTipHideTimer=null;}var t=document.getElementById("cg-tip");if(t)t.hidden=true;cgTipVac=null;}
   function cgScheduleTipHide(){if(cgTipHideTimer)clearTimeout(cgTipHideTimer);cgTipHideTimer=setTimeout(function(){var t=document.getElementById("cg-tip");if(t)t.hidden=true;cgTipVac=null;},300);}
-  function cgTipHTML(vac){
-    var dates=vac.s.d+" "+CG_MN[vac.s.m]+" → "+vac.e.d+" "+CG_MN[vac.e.m],tot=Math.round((new Date(vac.e.y,vac.e.m,vac.e.d)-new Date(vac.s.y,vac.s.m,vac.s.d))/86400000)+1;
-    /* Bulle purement informative seulement pour les droits "lecture seule" ;
-       en Consultation avec droits d'écriture, le nom et la corbeille restent disponibles */
-    if(congesReadOnly){var nm=(vac.label&&vac.label.trim())?(esc(vac.label)+' · '):'';return '<div class="cg-tip-conge" id="cg-tip-conge"></div><div class="cg-tip-vac">Vacances · '+nm+esc(dates)+' · '+tot+' j</div>';}
-    var s='<div class="cg-tip-conge" id="cg-tip-conge"></div><div class="cg-tip-vac">Vacances · '+esc(dates)+' · '+tot+' j</div>';
-    s+='<div class="cg-tip-row"><input class="cg-tip-name" placeholder="Nommer…" value="'+esc(vac.label||"")+'"><button type="button" class="cg-tip-del" title="Supprimer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></svg></button></div>';
-    return s;
-  }
+  function cgTipHTML(vac){var nm=(vac.label&&vac.label.trim())?(esc(vac.label.trim())+" · "):"";return '<div class="cg-tip-conge" id="cg-tip-conge"></div><div class="cg-tip-vac">Séjour · '+nm+esc(cgSejDates(vac))+'</div>';}
   function cgVacHover(td){var m=+td.dataset.cgM,d=+td.dataset.cgD,vac=cgVacByDay[m+"-"+d],tip=document.getElementById("cg-tip");
     if(cgTipHideTimer){clearTimeout(cgTipHideTimer);cgTipHideTimer=null;}
-    var code=cgGet(congesYear,m,d),hasConge=!!(code&&!congesVacView),isjf=!!(cgJFCur&&cgJFCur[m+"-"+d]);
+    var code=cgGet(congesYear,m,d),hasConge=!!code,isjf=!!(cgJFCur&&cgJFCur[m+"-"+d]);
     if(!vac&&!hasConge&&!isjf){cgScheduleTipHide();return;}
     if(!tip)return;
     if(vac){if(cgTipVac!==vac.id||tip.hidden){tip.innerHTML=cgTipHTML(vac);cgTipVac=vac.id;}}
@@ -407,7 +469,7 @@
     var c=ensureConges(),vacs=c.vacs||[],x=cgVD(day),xt=x.getTime(),i,v,st,et;
     for(i=0;i<vacs.length;i++){v=vacs[i];st=cgVD(v.s).getTime();et=cgVD(v.e).getTime();
       if(xt<st||xt>et)continue;
-      if(st===et){vacs.splice(i,1);toast("Vacances supprimées");}
+      if(st===et){vacs.splice(i,1);toast("Séjour supprimé");}
       else if(xt===st)v.s=cgVK(cgVShift(x,1));
       else if(xt===et)v.e=cgVK(cgVShift(x,-1));
       else{var right={id:uid(),s:cgVK(cgVShift(x,1)),e:v.e,label:v.label||""};v.e=cgVK(cgVShift(x,-1));vacs.splice(i+1,0,right);}
@@ -478,14 +540,14 @@
   (function(){
     var grid=document.getElementById("cg-grid"),pal=document.getElementById("cg-pal"),per=document.getElementById("cg-per"),sol=document.getElementById("cg-sol"),modes=document.getElementById("cg-modes");
     if(pal)pal.addEventListener("click",function(e){if(cgViewOnly())return;var b=e.target.closest(".cg-pb");if(!b)return;congesActive=b.dataset.cgT;cgVacTapAnchor=null;renderConges();});
-    if(modes)modes.addEventListener("click",function(e){var vt=e.target.closest("[data-cg-vactoggle]");if(vt){congesVacView=!congesVacView;cgVacTapAnchor=null;cgHideVacUI();renderConges();return;}var b=e.target.closest("[data-cg-mode]");if(b&&!congesReadOnly){congesEditMode=(b.dataset.cgMode==="edit");cgVacTapAnchor=null;cgHideVacUI();renderConges();}});
+    if(modes)modes.addEventListener("click",function(e){var b=e.target.closest("[data-cg-mode]");if(b&&!congesReadOnly){congesEditMode=(b.dataset.cgMode==="edit");cgVacTapAnchor=null;cgHideVacUI();cgSejClose();renderConges();}});
     if(grid){
       grid.addEventListener("click",function(e){if(!cgViewOnly())return;var td=e.target.closest(".cg-cell");if(td&&!td.classList.contains("off")){cgVacHover(td);if(cgTipHideTimer){clearTimeout(cgTipHideTimer);cgTipHideTimer=null;}}});
       grid.addEventListener("mousedown",function(e){if(cgViewOnly())return;var td=e.target.closest(".cg-cell");if(!td||td.classList.contains("off"))return;e.preventDefault();congesDrag=true;congesAnchor={m:+td.dataset.cgM,d:+td.dataset.cgD};congesLast={m:congesAnchor.m,d:congesAnchor.d};cgClearHover();cgPreview([congesAnchor]);});
-      grid.addEventListener("mouseover",function(e){var td=e.target.closest(".cg-cell");if(!td||td.classList.contains("off"))return;if(congesDrag){congesLast={m:+td.dataset.cgM,d:+td.dataset.cgD};cgPreview(cgRange(congesAnchor,congesLast));}else{if(cgTouchScreen()&&!cgViewOnly())return;cgHover(td);cgVacHover(td);}});
+      grid.addEventListener("mouseover",function(e){var td=e.target.closest(".cg-cell");if(!td||td.classList.contains("off"))return;if(congesDrag){congesLast={m:+td.dataset.cgM,d:+td.dataset.cgD};var rg=cgRange(congesAnchor,congesLast);cgPreview(rg);cgDragTip(rg,td);}else{if(cgTouchScreen()&&!cgViewOnly())return;cgHover(td);cgVacHover(td);}});
       grid.addEventListener("mouseleave",function(){cgClearCols();cgScheduleTipHide();});
     }
-    document.addEventListener("mouseup",function(){if(!congesDrag)return;congesDrag=false;cgClearPreview();
+    document.addEventListener("mouseup",function(){if(!congesDrag)return;congesDrag=false;cgClearPreview();cgDragTipHide();
       var cells=congesAnchor?cgRange(congesAnchor,congesLast||congesAnchor):[];var single=(cells.length===1);congesAnchor=null;congesLast=null;if(!cells.length)return;
       var act=congesActive;
       if(act==="__vac"){var a=cells[0],b=cells[cells.length-1];
@@ -494,11 +556,11 @@
         if(cgTouchScreen()&&single){
           if(!cgVacTapAnchor||cgVacTapAnchor.y!==congesYear){
             if(cgVacAdjustTap({y:congesYear,m:a.m,d:a.d})){saveConges();renderConges();return;}
-            cgVacTapAnchor={y:congesYear,m:a.m,d:a.d};cgPreview([a]);toast("Début sélectionné — tape le jour de fin");return;
+            cgVacTapAnchor={y:congesYear,m:a.m,d:a.d};cgPreview([a]);toast("Premier jour choisi : touche le dernier");return;
           }
           var vr=cgRange(cgVacTapAnchor,a);cgVacTapAnchor=null;cgClearPreview();a=vr[0];b=vr[vr.length-1];
         }
-        var nv={id:uid(),s:{y:congesYear,m:a.m,d:a.d},e:{y:congesYear,m:b.m,d:b.d},label:""};ensureConges().vacs.push(nv);saveConges();renderConges();var fcell=document.querySelector('#cg-grid .cg-cell[data-cg-m="'+a.m+'"][data-cg-d="'+a.d+'"]');if(fcell)cgVacHover(fcell);return;}
+        var nv={id:uid(),s:{y:congesYear,m:a.m,d:a.d},e:{y:congesYear,m:b.m,d:b.d},label:""};ensureConges().vacs.push(nv);saveConges();renderConges();cgSejOpen(nv.id,true);return;}
       if(act==="__e"){congesPaintVal=null;cgCommitRange(cells);saveConges();renderConges();return;}
       if(single){cgCycleCell(cells[0],act);return;}
       if(act.indexOf("i:")===0&&act.indexOf(":",2)<0){var code=act.slice(2);cgAskCompte(code,function(compteId){if(!compteId)return;congesPaintVal=(compteId==="__none")?("t:"+code):(act+":"+compteId);cgCommitRange(cells);saveConges();renderConges();});return;}
@@ -508,9 +570,26 @@
     if(tip){
       tip.addEventListener("mouseenter",function(){if(cgTipHideTimer){clearTimeout(cgTipHideTimer);cgTipHideTimer=null;}});
       tip.addEventListener("mouseleave",function(){cgScheduleTipHide();});
-      tip.addEventListener("input",function(e){var inp=e.target.closest(".cg-tip-name");if(!inp||!cgTipVac)return;var v=(ensureConges().vacs||[]).filter(function(x){return x.id===cgTipVac;})[0];if(v){v.label=inp.value;saveConges();cgRenderVacOverlay();}});
-      tip.addEventListener("click",function(e){var dl=e.target.closest(".cg-tip-del");if(!dl||!cgTipVac)return;if(!confirm("Supprimer cette vacance ?"))return;var c=ensureConges();c.vacs=(c.vacs||[]).filter(function(x){return x.id!==cgTipVac;});saveConges();tip.hidden=true;cgTipVac=null;renderConges();});
     }
+    var sov=document.getElementById("cg-vac-ov");
+    if(sov)sov.addEventListener("click",function(e){var t=e.target.closest(".cg-sejtag");if(!t||congesReadOnly)return;e.stopPropagation();if(cgSejOpenId===t.dataset.cgSej)cgSejClose();else cgSejOpen(t.dataset.cgSej,false);});
+    var spop=document.getElementById("cg-sejpop"),sback=document.getElementById("cg-sejback");
+    if(spop){
+      spop.addEventListener("input",function(e){if(!e.target.classList.contains("cg-sp-name"))return;var v=cgSejById(cgSejOpenId);if(!v)return;v.label=e.target.value;saveConges();cgRenderVacOverlay();});
+      spop.addEventListener("change",function(e){var t=e.target;if(!t.classList.contains("cg-sp-s")&&!t.classList.contains("cg-sp-e"))return;var v=cgSejById(cgSejOpenId);if(!v)return;
+        var ps=(spop.querySelector(".cg-sp-s").value||"").split("-"),pe=(spop.querySelector(".cg-sp-e").value||"").split("-");if(ps.length!==3||pe.length!==3)return;
+        var ds=new Date(+ps[0],+ps[1]-1,+ps[2]),de=new Date(+pe[0],+pe[1]-1,+pe[2]);if(isNaN(ds)||isNaN(de))return;if(de<ds){var sw=ds;ds=de;de=sw;}
+        v.s=cgVK(ds);v.e=cgVK(de);saveConges();renderConges();
+        var nv=cgSejById(cgSejOpenId);if(nv){spop.querySelector(".cg-sp-s").value=cgIso(nv.s);spop.querySelector(".cg-sp-e").value=cgIso(nv.e);var inf=spop.querySelector(".cg-sp-info");if(inf)inf.textContent=cgSejInfo(nv);}});
+      spop.addEventListener("click",function(e){var b=e.target.closest("[data-cg-sp]");if(!b)return;
+        if(b.dataset.cgSp==="close"){cgSejClose();return;}
+        if(b.dataset.cgSp==="del"){if(!confirm("Supprimer ce séjour ? Les congés posés restent."))return;var c=ensureConges(),id=cgSejOpenId;c.vacs=(c.vacs||[]).filter(function(x){return x.id!==id;});saveConges();cgSejClose();renderConges();}});
+      spop.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("cg-sp-name")){e.preventDefault();cgSejClose();}});
+    }
+    if(sback)sback.addEventListener("click",function(){cgSejClose();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&cgSejOpenId)cgSejClose();});
+    document.addEventListener("mousedown",function(e){if(!cgSejOpenId)return;if(e.target.closest("#cg-sejpop")||e.target.closest(".cg-sejtag"))return;cgSejClose();});
+    window.addEventListener("scroll",function(){if(cgSejOpenId)cgSejPlace();},{passive:true});
     /* Tooltip des soldes (style Patrimoine) */
     var solHost=document.getElementById("cg-sol");
     if(solHost){
@@ -521,6 +600,7 @@
       document.addEventListener("click",function(e){if(!e.target.closest(".cg-solr"))cgSolTipHide();});
     }
     window.addEventListener("resize",function(){if(curModule==="conges")cgRenderVacOverlay();});
+    var cgScrollEl=document.querySelector("#module-conges .cg-scroll");if(cgScrollEl)cgScrollEl.addEventListener("scroll",function(){if(cgSejOpenId)cgSejPlace();},{passive:true});
     var yprev=document.getElementById("cg-yprev");if(yprev)yprev.addEventListener("click",function(){congesYear--;renderConges();});
     var ynext=document.getElementById("cg-ynext");if(ynext)ynext.addEventListener("click",function(){congesYear++;renderConges();});
     var ybtn=document.getElementById("cg-year-btn");if(ybtn)ybtn.addEventListener("click",function(e){e.stopPropagation();var p=document.getElementById("cg-year-pop");if(p)p.hidden=!p.hidden;});

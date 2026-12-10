@@ -23,7 +23,10 @@ Calendrier annuel de pose des congés :
 - « peinture » des jours par type (CP, RTT, etc.), demi-journées, jours fériés calculés ;
 - **soldes** par compte avec distinction pris / posé / prévisionnel et vue tableau ;
 - gestion du **prévisionnel** (hachuré = pas encore officiel) ;
-- vacances scolaires en surcouche, mode lecture seule, import/export JSON.
+- **séjours** en surcouche, nommés sur la grille et modifiables d'un clic (nom, dates, suppression) ;
+- temps entre deux pauses en marge, prochaine pause et jours restant à poser en tête ;
+- sur téléphone, colonnes des mois et des écarts fixées, boutons de saisie en bas d'écran ;
+- mode lecture seule, import/export JSON.
 
 ### 🧴 Skincare
 Routines de soins, une par personne :

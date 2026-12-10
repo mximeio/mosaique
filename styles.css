@@ -52,17 +52,19 @@
   .cg-ro{font-size:11px;font-weight:600;color:var(--color-text-mute);background:var(--color-surface-alt);border:1px solid var(--color-border);border-radius:999px;padding:3px 10px;margin-left:auto}
   .cg-pal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;min-height:34px}
   .cg-pal:empty{display:none}
-  .cg-palhint{font-size:12px;color:var(--color-text-mute)}
   .cg-modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .cg-modes:empty{display:none}
   .cg-modeseg{display:inline-flex;align-items:center;height:38px;box-sizing:border-box;background:var(--color-surface-alt);border:1px solid var(--color-border);border-radius:10px;padding:3px;gap:2px}
   .cg-modebtn{border:none;background:transparent;cursor:pointer;font:inherit;font-size:13px;line-height:1;font-weight:600;color:var(--color-text-mute);border-radius:7px;padding:6px 14px}
   .cg-modebtn.on{color:#fff;background:var(--color-primary);box-shadow:0 2px 6px rgba(79,70,229,.32)}
-  .cg-vacbtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:var(--radius-md);border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text-light);font:inherit;font-size:13px;font-weight:500;line-height:1;cursor:pointer}
-  .cg-vacbtn>svg{color:var(--color-text-soft)}
-  .cg-vacbtn:hover{background:var(--color-surface-alt)}
-  .cg-vacbtn.on{background:rgba(124,92,214,.14);border-color:rgba(124,92,214,.55);color:#6d28d9}
-  .cg-vacbtn.on>svg{color:#6d28d9}
+  /* Phrase du haut : prochaine pause et jours à poser */
+  .cg-sum{margin-left:auto;font-size:13px;line-height:1.4;color:var(--color-text-light)}
+  .cg-sum b{color:var(--color-text);font-weight:600}
+  /* Aide sous les boutons de l'Édition */
+  .cg-hint{flex-basis:100%;margin:2px 0 0;font-size:12px;line-height:1.4;color:var(--color-text-mute)}
+  .cg-hint b{color:var(--color-text);font-weight:600}
+  /* Pictogramme "séjour" : un petit halo bleu, comme dans la grille */
+  .cg-sejico{display:inline-block;width:15px;height:11px;border-radius:4px;background:rgba(59,130,246,.10);box-shadow:inset 0 0 0 1.5px #5B8FD6;flex:none}
   .cg-modeinfo{display:inline-flex;align-items:center;height:38px;box-sizing:border-box;gap:7px;padding:0 13px;border-radius:10px;background:var(--color-surface-alt);color:var(--color-text-mute);font-size:13px;font-weight:600}
   .cg-pb{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:7px 12px;font-size:13px;line-height:1;font-weight:500;cursor:pointer;background:var(--color-surface);color:var(--color-text);transition:background .12s,border-color .12s}
   .cg-pb:hover{background:var(--color-surface-alt)}
@@ -190,7 +192,7 @@
   .cg-pb.sel{font-weight:500}
   .cg-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
   .cg-solpanel{max-width:720px}
-  table.cg{border-collapse:separate;border-spacing:3px 8px;table-layout:fixed;user-select:none;width:max-content}
+  table.cg{border-collapse:separate;border-spacing:3px 11px;table-layout:fixed;user-select:none;width:max-content}
   table.cg td,table.cg th.cg-mh{border:none}
   table.cg th.cg-dh{width:28px;height:24px;font-size:10px;color:var(--color-text-soft);font-weight:600;text-align:center;vertical-align:bottom;padding-bottom:6px}
   table.cg th.cg-dh.hl{color:var(--color-primary);font-weight:700}
@@ -201,7 +203,27 @@
     /* Cache plein sous la colonne des mois : couvre aussi les coins et l'interstice
        vertical (border-spacing 8px) que l'ancienne astuce box-shadow laissait nus,
        ce qui faisait dépasser le halo indigo des vacances. */
-    table.cg th.cg-mh::before,table.cg th.cg-corner::before{content:"";position:absolute;left:-3px;top:-8px;right:0;bottom:-8px;background:var(--color-surface);z-index:-1}
+    table.cg th.cg-mh::before,table.cg th.cg-corner::before{content:"";position:absolute;left:-3px;top:-11px;right:0;bottom:-11px;background:var(--color-surface);z-index:-1}
+    /* Colonne du temps entre deux pauses, fixée à droite pendant le défilement */
+    table.cg th.cg-gh,table.cg td.cg-gap{position:sticky;right:0;z-index:6;background:var(--color-surface)}
+    /* Cache de l'interligne SOUS chaque ligne seulement : un cache des deux côtés, comme pour les
+       mois, masquerait les accolades et les durées de la ligne du dessus, qui y débordent. */
+    table.cg th.cg-gh::before,table.cg td.cg-gap::before{content:"";position:absolute;left:-3px;top:0;right:0;bottom:-11px;background:var(--color-surface);z-index:-1}
+  }
+  /* Accolades du temps entre deux pauses : un segment par ligne de mois, raccordés dans l'interligne */
+  table.cg th.cg-gh{width:64px}
+  table.cg td.cg-gap{padding:0;border:none}
+  @media(min-width:761px){table.cg td.cg-gap{position:relative}}
+  .cg-gapseg{position:absolute;left:10px;width:6px;border-right:1.5px solid #D3CEC6;min-height:3px}
+  .cg-gapseg.s{border-top:1.5px solid #D3CEC6;border-top-right-radius:5px}
+  .cg-gapseg.e{border-bottom:1.5px solid #D3CEC6;border-bottom-right-radius:5px}
+  .cg-gapl{position:absolute;left:23px;transform:translateY(-50%);font-size:11px;font-weight:500;line-height:1;color:var(--color-text-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cg-gapl.max{font-weight:700;color:var(--color-text-light)}
+  @media(max-width:640px){
+    table.cg th.cg-gh{width:40px}
+    .cg-gapseg{left:5px}
+    .cg-gapl{left:16px;font-size:10px}
+    .cg-gapx{display:none}
   }
   table.cg td.cg-cell{width:28px;height:26px;border-radius:6px;cursor:pointer;background:#f3f4f6;transition:background 90ms;position:relative;-webkit-tap-highlight-color:rgba(79,70,229,.14)}
   table.cg td.cg-cell.off{background:transparent;cursor:default}
@@ -253,13 +275,54 @@
   .cg-legend i.dot{width:6px;height:6px;border-radius:50%}
   .cg-legend i.legcell{position:relative;background:#e4dcf6}
   .cg-legend i.legcell::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:#7c5cd6}
+  .cg-legend i.sej{width:16px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE}
+  .cg-legend i.gap{width:6px;border:1.5px solid #D3CEC6;border-left:none;border-radius:0 4px 4px 0}
+  @media(max-width:640px){.cg-legend{flex-wrap:wrap;gap:8px 14px}}
   .cg-gridwrap{position:relative;display:inline-block;vertical-align:top}
   @media(min-width:761px){.cg-gridwrap{display:block;width:100%}table.cg{width:100%}table.cg th.cg-dh{width:auto}}
   .cg-vac-ov{position:absolute;inset:0;pointer-events:none;z-index:5}
-  .cg-halo{position:absolute;border-radius:10px;background:rgba(124,92,214,.10);box-shadow:inset 0 0 0 1.5px #c4b5fd;pointer-events:none}
-  .cg-vacbar{position:absolute;background:var(--color-primary);border-radius:7px;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 3px rgba(79,70,229,.4)}
-  .cg-vacbar-lbl{color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;padding:0 6px;overflow:hidden}
-  .cg-vaclabel-out{position:absolute;display:flex;align-items:center;height:18px;padding:0 8px;border-radius:99px;background:rgba(79,70,229,.12);color:var(--color-primary);font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:6}
+  /* Séjour : halo bleu doux (le violet reste aux fériés), nom posé sur le bord haut */
+  .cg-halo{position:absolute;border-radius:8px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE;pointer-events:none}
+  .cg-halo.on{background:rgba(59,130,246,.13);box-shadow:inset 0 0 0 2px #2F69AE}
+  .cg-sejtag{position:absolute;pointer-events:auto;cursor:pointer;border:none;margin:0;background:var(--color-surface);color:#2F69AE;font:inherit;font-size:10px;font-weight:600;line-height:12px;padding:0 4px;border-radius:3px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+  .cg-sejtag:hover,.cg-sejtag.on{background:#2F69AE;color:#fff}
+  .cg-sejtag.none{color:var(--color-text-soft);font-style:italic}
+  .cg-sejtag.none:hover,.cg-sejtag.none.on{color:#fff}
+  .cg-ro-on .cg-sejtag{pointer-events:none}
+  /* Bulle du glisser : nombre de jours et ce qu'il restera */
+  .cg-dragtip{position:fixed;z-index:520;pointer-events:none;background:var(--color-text);color:#fff;font-size:11px;font-weight:600;line-height:1.3;padding:5px 9px;border-radius:7px;white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,.18)}
+  .cg-dragtip[hidden]{display:none}
+  /* Bulle d'un séjour (panneau du bas sur téléphone) */
+  .cg-sejback{display:none}
+  .cg-sejpop{position:fixed;z-index:510;width:300px;box-sizing:border-box;background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);padding:14px;display:flex;flex-direction:column;gap:10px}
+  .cg-sejpop[hidden],.cg-sejback[hidden]{display:none}
+  .cg-sp-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#2F69AE}
+  .cg-sp-x{margin-left:auto;width:28px;height:28px;border:none;background:transparent;color:var(--color-text-soft);font:inherit;font-size:18px;line-height:1;border-radius:6px;cursor:pointer}
+  .cg-sp-x:hover{background:var(--color-surface-alt);color:var(--color-text)}
+  .cg-sp-f{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+  .cg-sp-f>span{font-size:11px;font-weight:600;color:var(--color-text-mute)}
+  .cg-sp-f input{height:34px;box-sizing:border-box;border:1px solid var(--color-border);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;color:var(--color-text);background:var(--color-surface);min-width:0;width:100%}
+  .cg-sp-f input:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .cg-sp-name{font-weight:600}
+  .cg-sp-dates{display:flex;gap:8px}
+  .cg-sp-info{font-size:12px;color:var(--color-text-mute)}
+  .cg-sp-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .cg-sp-foot .btn{margin-left:auto}
+  .cg-sp-del{border:none;background:transparent;padding:0;font:inherit;font-size:13px;font-weight:600;color:#c2410c;cursor:pointer}
+  .cg-sp-del:hover{text-decoration:underline}
+  @media(max-width:640px){
+    .cg-sejback{display:block;position:fixed;inset:0;z-index:505;background:rgba(15,23,42,.28)}
+    .cg-sejpop{left:0;right:0;bottom:0;top:auto;width:auto;border:none;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(15,23,42,.18);gap:12px}
+    .cg-sp-f input{height:40px;font-size:16px}
+    .cg-sp-foot .btn{padding:10px 22px}
+    /* Édition : les boutons passent en bas, sous le pouce */
+    #module-conges.cg-edit-on{padding-bottom:130px}
+    #module-conges.cg-edit-on .cg-pal{position:fixed;left:0;right:0;bottom:0;z-index:400;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--color-border);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px}
+    #module-conges.cg-edit-on .cg-palwrap{flex:none;width:100%}
+    #module-conges.cg-edit-on .cg-hint{margin:0}
+    body:has(#module-conges.cg-edit-on:not([hidden])) .toast{bottom:150px}
+    .cg-sum{margin-left:0;flex-basis:100%;font-size:12px}
+  }
   .cg-vacnote{font-size:12px;color:var(--color-text-mute)}
   #cg-kebab-menu .dd-item .dd-check{display:none}
   #cg-kebab-menu .dd-item.on .dd-check{display:inline-flex}
