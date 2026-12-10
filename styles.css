@@ -204,25 +204,12 @@
        vertical (border-spacing 8px) que l'ancienne astuce box-shadow laissait nus,
        ce qui faisait dépasser le halo indigo des vacances. */
     table.cg th.cg-mh::before,table.cg th.cg-corner::before{content:"";position:absolute;left:-3px;top:-11px;right:0;bottom:-11px;background:var(--color-surface);z-index:-1}
-    /* Colonne du temps entre deux pauses, fixée à droite pendant le défilement */
-    table.cg th.cg-gh,table.cg td.cg-gap{position:sticky;right:0;z-index:6;background:var(--color-surface)}
-    /* Cache de l'interligne SOUS chaque ligne seulement : un cache des deux côtés, comme pour les
-       mois, masquerait les accolades et les durées de la ligne du dessus, qui y débordent. */
-    table.cg th.cg-gh::before,table.cg td.cg-gap::before{content:"";position:absolute;left:-3px;top:0;right:0;bottom:-11px;background:var(--color-surface);z-index:-1}
   }
-  /* Accolades du temps entre deux pauses : un segment par ligne de mois, raccordés dans l'interligne */
-  table.cg th.cg-gh{width:64px}
-  table.cg td.cg-gap{padding:0;border:none}
-  @media(min-width:761px){table.cg td.cg-gap{position:relative}}
-  .cg-gapseg{position:absolute;left:10px;width:6px;border-right:1.5px solid #D3CEC6;min-height:3px}
-  .cg-gapseg.s{border-top:1.5px solid #D3CEC6;border-top-right-radius:5px}
-  .cg-gapseg.e{border-bottom:1.5px solid #D3CEC6;border-bottom-right-radius:5px}
-  .cg-gapl{position:absolute;left:23px;transform:translateY(-50%);font-size:11px;font-weight:500;line-height:1;color:var(--color-text-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+  /* Temps depuis la pause précédente : étiquette posée sur les jours vides juste avant la pause */
+  .cg-gapl{position:absolute;transform:translateY(-50%);font-size:11px;font-weight:600;line-height:16px;color:var(--color-text-soft);background:var(--color-surface);box-shadow:0 0 0 1px #E3E0DA;border-radius:8px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
   .cg-gapl.max{font-weight:700;color:var(--color-text-light)}
   @media(max-width:640px){
-    table.cg th.cg-gh{width:40px}
-    .cg-gapseg{left:5px}
-    .cg-gapl{left:16px;font-size:10px}
+    .cg-gapl{font-size:10px;line-height:14px;padding:0 4px}
     .cg-gapx{display:none}
   }
   table.cg td.cg-cell{width:28px;height:26px;border-radius:6px;cursor:pointer;background:#f3f4f6;transition:background 90ms;position:relative;-webkit-tap-highlight-color:rgba(79,70,229,.14)}
@@ -276,7 +263,7 @@
   .cg-legend i.legcell{position:relative;background:#e4dcf6}
   .cg-legend i.legcell::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:#7c5cd6}
   .cg-legend i.sej{width:16px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE}
-  .cg-legend i.gap{width:6px;border:1.5px solid #D3CEC6;border-left:none;border-radius:0 4px 4px 0}
+  .cg-legend i.gapl{width:auto;height:auto;font-style:normal;font-size:10px;font-weight:600;line-height:14px;color:var(--color-text-soft);background:var(--color-surface);box-shadow:0 0 0 1px #E3E0DA;border-radius:8px;padding:0 5px}
   @media(max-width:640px){.cg-legend{flex-wrap:wrap;gap:8px 14px}}
   .cg-gridwrap{position:relative;display:inline-block;vertical-align:top}
   @media(min-width:761px){.cg-gridwrap{display:block;width:100%}table.cg{width:100%}table.cg th.cg-dh{width:auto}}
@@ -336,6 +323,9 @@
   .cg-tip-conge{color:var(--color-text);font-weight:700;align-items:center;gap:6px}
   .cg-tip-dot{width:9px;height:9px;border-radius:50%;flex:none}
   .cg-tip-vac{color:var(--color-text-mute);font-weight:600}
+  .cg-tip-pause{color:var(--color-text-mute);font-weight:600}
+  .cg-tip-pause.sep{padding-top:6px;border-top:1px solid var(--color-border)}
+  .cg-tip-pause b{color:var(--color-text)}
   .cg-tip-row{display:flex;align-items:center;gap:6px;margin-top:2px}
   .cg-tip-name{flex:1;min-width:130px;height:28px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text);border-radius:6px;padding:0 8px;font:inherit;font-size:12px}
   .cg-tip-name::placeholder{color:var(--color-text-soft)}
