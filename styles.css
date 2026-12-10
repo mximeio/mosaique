@@ -205,13 +205,6 @@
        ce qui faisait dépasser le halo indigo des vacances. */
     table.cg th.cg-mh::before,table.cg th.cg-corner::before{content:"";position:absolute;left:-3px;top:-11px;right:0;bottom:-11px;background:var(--color-surface);z-index:-1}
   }
-  /* Temps depuis la pause précédente : étiquette posée sur les jours vides juste avant la pause */
-  .cg-gapl{position:absolute;transform:translateY(-50%);font-size:11px;font-weight:600;line-height:16px;color:var(--color-text-soft);background:var(--color-surface);box-shadow:0 0 0 1px #E3E0DA;border-radius:8px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
-  .cg-gapl.max{font-weight:700;color:var(--color-text-light)}
-  @media(max-width:640px){
-    .cg-gapl{font-size:10px;line-height:14px;padding:0 4px}
-    .cg-gapx{display:none}
-  }
   table.cg td.cg-cell{width:28px;height:26px;border-radius:6px;cursor:pointer;background:#f3f4f6;transition:background 90ms;position:relative;-webkit-tap-highlight-color:rgba(79,70,229,.14)}
   table.cg td.cg-cell.off{background:transparent;cursor:default}
   table.cg td.cg-cell.we{background:#e2e4ea}
@@ -263,7 +256,6 @@
   .cg-legend i.legcell{position:relative;background:#e4dcf6}
   .cg-legend i.legcell::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:#7c5cd6}
   .cg-legend i.sej{width:16px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE}
-  .cg-legend i.gapl{width:auto;height:auto;font-style:normal;font-size:10px;font-weight:600;line-height:14px;color:var(--color-text-soft);background:var(--color-surface);box-shadow:0 0 0 1px #E3E0DA;border-radius:8px;padding:0 5px}
   @media(max-width:640px){.cg-legend{flex-wrap:wrap;gap:8px 14px}}
   .cg-gridwrap{position:relative;display:inline-block;vertical-align:top}
   @media(min-width:761px){.cg-gridwrap{display:block;width:100%}table.cg{width:100%}table.cg th.cg-dh{width:auto}}

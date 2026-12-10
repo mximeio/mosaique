@@ -108,33 +108,15 @@
       dt.setDate(dt.getDate()+1);i++;}
     if(cur&&cur.posed)out.push(cur);return out;}
   function cgDoyDate(y,i){return new Date(y,0,1+i);}
-  /* "12 sem." dans la bulle ; "12 s." sur l'étiquette de téléphone (fin du mot masquée par le CSS) */
+  /* "12 sem." (bulle de survol) */
   function cgGapTxt(n){return n>=14?Math.round(n/7)+" sem.":n+" j";}
-  function cgGapLabel(n){return n>=14?(Math.round(n/7)+' s<span class="cg-gapx">em</span>.'):(n+" j");}
   /* Pauses de l'année avec le temps qui les sépare (before / after, en jours) et l'index jour → pause */
   var cgPauseByDay={};
-  function cgPauseInfo(y){var ps=cgPauses(y),by={},longest=0;
-    ps.forEach(function(p,k){p.before=k>0?p.s-ps[k-1].e-1:0;p.after=k<ps.length-1?ps[k+1].s-p.e-1:0;if(p.before>longest)longest=p.before;
+  function cgPauseInfo(y){var ps=cgPauses(y),by={};
+    ps.forEach(function(p,k){p.before=k>0?p.s-ps[k-1].e-1:0;p.after=k<ps.length-1?ps[k+1].s-p.e-1:0;
       for(var i=p.s;i<=p.e;i++){var dt=cgDoyDate(y,i);by[dt.getMonth()+"-"+dt.getDate()]=p;}});
-    return {list:ps,by:by,longest:longest};}
+    return {list:ps,by:by};}
   function cgPauseLine(p){return "Pause de "+(p.e-p.s+1)+" j"+(p.before?' · <b>'+cgGapTxt(p.before)+'</b> avant':'')+(p.after?' · '+cgGapTxt(p.after)+' après':'');}
-  /* Étiquettes "12 sem." juste avant chaque pause : posées sur les jours vides qui la précèdent
-     (ni congé, ni férié, ni aujourd'hui), sinon à la fin du mois précédent, sinon pas d'étiquette
-     (le temps reste dans la bulle). Elles laissent passer la souris et le doigt. */
-  function cgGapTags(ov,wr,grid,pi){var y=congesYear,jf=cgJFCur||{},t=new Date();
-    function free(m,d){if(cgGet(y,m,d)||jf[m+"-"+d])return false;return !(y===t.getFullYear()&&m===t.getMonth()&&d===t.getDate());}
-    function cell(m,d){return grid.querySelector('.cg-cell[data-cg-m="'+m+'"][data-cg-d="'+d+'"]');}
-    /* Place libre en fin de ligne m, à gauche du jour last+1 : {r: case de droite, full: vide jusqu'au 1er} */
-    function room(m,last,w){var n=0,dd=last;while(dd>=1&&free(m,dd)){n++;dd--;}if(!n)return {r:null,full:last<1};
-      var lc=cell(m,last),fc=cell(m,last-n+1);if(!lc||!fc)return {r:null,full:false};var r=lc.getBoundingClientRect(),f=fc.getBoundingClientRect();
-      return {r:(r.right-f.left>=w)?r:null,full:dd<1};}
-    pi.list.forEach(function(p){if(!p.before)return;
-      var el=document.createElement("span");el.className="cg-gapl"+(p.before===pi.longest?" max":"");el.innerHTML=cgGapLabel(p.before);ov.appendChild(el);
-      var w=el.offsetWidth,S=cgDoyDate(y,p.s),m=S.getMonth(),a=room(m,S.getDate()-1,w),r=a.r;
-      if(!r&&a.full&&m>0)r=room(m-1,cgDIM(y,m-1),w).r;
-      if(!r){el.remove();return;}
-      el.style.left=(r.right-wr.left-w-2)+"px";el.style.top=(r.top-wr.top+r.height/2)+"px";});
-  }
   /* Phrase du haut : prochaine pause (à partir d'aujourd'hui, quelle que soit l'année affichée).
      Les jours restant à poser n'y figurent pas : ils sont dans "Soldes", sous la grille. */
   function cgSummaryHTML(){var now=new Date(),ty=now.getFullYear(),t0=new Date(ty,now.getMonth(),now.getDate()),next=null,cur=null,parts=[];
@@ -246,7 +228,7 @@
         }
       });
     });
-    var pi=cgPauseInfo(congesYear);cgPauseByDay=pi.by;if(wr&&grid)cgGapTags(ov,wr,grid,pi);
+    cgPauseByDay=cgPauseInfo(congesYear).by;
     if(cgSejOpenId)cgSejPlace();
   }
   function cgSejDates(v){var tot=Math.round((cgVD(v.e)-cgVD(v.s))/86400000)+1;return v.s.d+" "+CG_MN[v.s.m]+(tot>1?" → "+v.e.d+" "+CG_MN[v.e.m]:"")+" · "+tot+" jour"+(tot>1?"s":"");}
