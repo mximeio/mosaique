@@ -310,14 +310,19 @@
   .cg-vacpill:hover{background:#f4f2fe;box-shadow:inset 0 0 0 1px #c4b5fd}
   .cg-vacpill.ghost{opacity:0;pointer-events:none;transition:opacity .1s;font-weight:600}
   .cg-vacpill.ghost.on{opacity:1;pointer-events:auto}
-  .cg-tip{position:fixed;transform:translateX(-50%);background:var(--color-surface);color:var(--color-text);padding:9px 11px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.4;z-index:500;pointer-events:auto;border:1px solid var(--color-border);box-shadow:0 10px 30px rgba(20,20,40,.16);max-width:280px;display:flex;flex-direction:column;gap:6px}
+  .cg-tip{position:fixed;transform:translateX(-50%);background:var(--color-surface);color:var(--color-text);padding:9px 11px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.4;z-index:500;pointer-events:auto;border:1px solid var(--color-border);box-shadow:0 10px 30px rgba(20,20,40,.16);max-width:340px;display:flex;flex-direction:column;gap:6px}
   .cg-tip[hidden]{display:none}
   .cg-tip-conge{color:var(--color-text);font-weight:700;align-items:center;gap:6px}
   .cg-tip-dot{width:9px;height:9px;border-radius:50%;flex:none}
   .cg-tip-vac{color:var(--color-text-mute);font-weight:600}
-  .cg-tip-pause{color:var(--color-text-mute);font-weight:600}
-  .cg-tip-pause.sep{padding-top:6px;border-top:1px solid var(--color-border)}
-  .cg-tip-pause b{color:var(--color-text)}
+  .cg-tip-pause{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;white-space:nowrap}
+  .cg-tip-pause.sep{padding-top:7px;border-top:1px solid var(--color-border)}
+  /* Pauses voisines en halo (comme les séjours de la grille), pause survolée pleine */
+  .cg-pz-n,.cg-pz-c{display:inline-block;height:20px;line-height:20px;padding:0 7px;border-radius:6px;overflow:hidden;text-overflow:ellipsis}
+  .cg-pz-n{max-width:84px;color:#2F69AE;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE}
+  .cg-pz-c{flex:none;padding:0 8px;font-weight:700;color:#fff;background:#5B8FD6}
+  .cg-pz-g{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--color-text-mute)}
+  .cg-pz-g::before,.cg-pz-g::after{content:"";width:10px;height:1.5px;background:#D3CEC6}
   .cg-tip-row{display:flex;align-items:center;gap:6px;margin-top:2px}
   .cg-tip-name{flex:1;min-width:130px;height:28px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text);border-radius:6px;padding:0 8px;font:inherit;font-size:12px}
   .cg-tip-name::placeholder{color:var(--color-text-soft)}

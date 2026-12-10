@@ -24,7 +24,7 @@ Calendrier annuel de pose des congés :
 - **soldes** par compte avec distinction pris / posé / prévisionnel et vue tableau ;
 - gestion du **prévisionnel** (hachuré = pas encore officiel) ;
 - **séjours** en surcouche, nommés sur la grille et modifiables d'un clic (nom, dates, suppression) ;
-- au survol d'un jour de pause, sa durée et le temps avant et après ; prochaine pause en tête ;
+- au survol d'un jour de pause, une petite frise : pause précédente, temps écoulé, durée, temps jusqu'à la suivante (d'une année sur l'autre) ; prochaine pause en tête ;
 - sur téléphone, colonne des mois fixée, boutons de saisie en bas d'écran ;
 - mode lecture seule, import/export JSON.
 

@@ -110,13 +110,31 @@
   function cgDoyDate(y,i){return new Date(y,0,1+i);}
   /* "12 sem." (bulle de survol) */
   function cgGapTxt(n){return n>=14?Math.round(n/7)+" sem.":n+" j";}
-  /* Pauses de l'année avec le temps qui les sépare (before / after, en jours) et l'index jour → pause */
+  /* Pauses de toutes les années saisies (sans coupure au 31 décembre), avec le temps
+     qui les sépare (before / after, en jours) et l'index jour → pause pour l'année affichée */
   var cgPauseByDay={};
-  function cgPauseInfo(y){var ps=cgPauses(y),by={};
-    ps.forEach(function(p,k){p.before=k>0?p.s-ps[k-1].e-1:0;p.after=k<ps.length-1?ps[k+1].s-p.e-1:0;
-      for(var i=p.s;i<=p.e;i++){var dt=cgDoyDate(y,i);by[dt.getMonth()+"-"+dt.getDate()]=p;}});
+  function cgPauseInfo(y){var ps=[],by={},cur=null,jfs={},y0=y,y1=y,i=0;
+    Object.keys(ensureConges().grid).forEach(function(k){var ky=+k.split("-")[0];if(ky<y0)y0=ky;if(ky>y1)y1=ky;});
+    var dt=new Date(y0,0,1),end=new Date(y1,11,31);
+    while(dt<=end){var yy=dt.getFullYear(),m=dt.getMonth(),d=dt.getDate(),g=dt.getDay();if(!jfs[yy])jfs[yy]=cgJF(yy);
+      var code=cgGet(yy,m,d),posed=!!(code&&cgCellCode(code)!=="MAL"),rest=posed||g===0||g===6||!!jfs[yy][m+"-"+d];
+      if(rest){if(!cur)cur={s:i,e:i,a:new Date(dt),b:new Date(dt),posed:false};cur.e=i;cur.b=new Date(dt);if(posed)cur.posed=true;}
+      else if(cur){if(cur.posed)ps.push(cur);cur=null;}
+      dt.setDate(dt.getDate()+1);i++;}
+    if(cur&&cur.posed)ps.push(cur);
+    ps.forEach(function(p,k){p.prev=ps[k-1]||null;p.next=ps[k+1]||null;p.before=p.prev?p.s-p.prev.e-1:0;p.after=p.next?p.next.s-p.e-1:0;
+      for(var x=new Date(p.a);x<=p.b;x.setDate(x.getDate()+1))if(x.getFullYear()===y)by[x.getMonth()+"-"+x.getDate()]=p;});
     return {list:ps,by:by};}
-  function cgPauseLine(p){return "Pause de "+(p.e-p.s+1)+" j"+(p.before?' · <b>'+cgGapTxt(p.before)+'</b> avant':'')+(p.after?' · '+cgGapTxt(p.after)+' après':'');}
+  /* Nom d'une pause : le premier séjour nommé qui la recouvre, sinon sa date de début ("15 mai") */
+  function cgPauseName(p){var a=p.a,b=p.b,n="";
+    (ensureConges().vacs||[]).forEach(function(v){if(n)return;if(cgVD(v.s)<=b&&cgVD(v.e)>=a&&v.label&&v.label.trim())n=v.label.trim();});
+    return n||(a.getDate()+" "+CG_MN[a.getMonth()]+(a.getFullYear()!==congesYear?" "+a.getFullYear():""));}
+  /* Frise de la bulle : pause précédente — écart — cette pause (durée) — écart — pause suivante */
+  function cgPauseLine(p){var h="";
+    if(p.prev)h+='<span class="cg-pz-n">'+esc(cgPauseName(p.prev))+'</span><span class="cg-pz-g">'+cgGapTxt(p.before)+'</span>';
+    h+='<span class="cg-pz-c">'+(p.e-p.s+1)+' j</span>';
+    if(p.next)h+='<span class="cg-pz-g">'+cgGapTxt(p.after)+'</span><span class="cg-pz-n">'+esc(cgPauseName(p.next))+'</span>';
+    return h;}
   /* Phrase du haut : prochaine pause (à partir d'aujourd'hui, quelle que soit l'année affichée).
      Les jours restant à poser n'y figurent pas : ils sont dans "Soldes", sous la grille. */
   function cgSummaryHTML(){var now=new Date(),ty=now.getFullYear(),t0=new Date(ty,now.getMonth(),now.getDate()),next=null,cur=null,parts=[];
@@ -434,7 +452,8 @@
     else{tip.innerHTML='<div class="cg-tip-conge" id="cg-tip-conge"></div>'+pl;cgTipVac=null;}
     var cl=document.getElementById("cg-tip-conge");if(cl){var ct="";if(hasConge){ct=cgDotHTML(code)+esc(cgCellLabel(code));}else{var jfn=cgJFCur&&cgJFCur[m+"-"+d];if(jfn)ct='<i class="cg-tip-dot" style="background:#7c5cd6"></i>'+esc(jfn);}cl.innerHTML=ct;cl.style.display=ct?"flex":"none";}
     tip.hidden=false;
-    var r=td.getBoundingClientRect();tip.style.left=(r.left+r.width/2)+"px";tip.style.top=(r.bottom+6)+"px";
+    /* Centrée sous le jour, mais sans sortir de l'écran (bord du téléphone) */
+    var r=td.getBoundingClientRect(),hw=tip.offsetWidth/2,cx=Math.min(Math.max(r.left+r.width/2,hw+8),window.innerWidth-hw-8);tip.style.left=cx+"px";tip.style.top=(r.bottom+6)+"px";
   }
   function cgHover(td){cgClearCols();var tr=td.parentNode;if(tr&&tr.classList){tr.classList.add("hl");cgHoverRow=tr;}var g=document.getElementById("cg-grid");if(!g)return;var dcol=td.dataset.cgD,th=g.querySelector('.cg-dh[data-cg-d="'+dcol+'"]');if(th){th.classList.add("hl");cgHoverColTh=th;}var cells=g.querySelectorAll('.cg-cell[data-cg-d="'+dcol+'"]');for(var i=0;i<cells.length;i++){cells[i].classList.add("colhl");cgHoverColCells.push(cells[i]);}}
   function cgRange(a,b){var y=congesYear,d1=new Date(y,a.m,a.d),d2=new Date(y,b.m,b.d),lo=d1<=d2?d1:d2,hi=d1<=d2?d2:d1,out=[],dt=new Date(lo);while(dt<=hi){out.push({m:dt.getMonth(),d:dt.getDate()});dt.setDate(dt.getDate()+1);}return out;}
