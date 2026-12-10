@@ -260,14 +260,16 @@
     cgHideVacUI();cgSejOpenId=id;
     pop.innerHTML='<div class="cg-sp-head"><i class="cg-sejico"></i><span>Séjour</span><button type="button" class="cg-sp-x" data-cg-sp="close" aria-label="Fermer">×</button></div>'
       +'<label class="cg-sp-f"><span>Nom</span><input type="text" class="cg-sp-name" value="'+esc(v.label||"")+'" placeholder="Nommer le séjour" autocomplete="off"></label>'
-      +'<div class="cg-sp-dates"><label class="cg-sp-f"><span>Du</span><input type="date" class="cg-sp-s" value="'+cgIso(v.s)+'"></label><label class="cg-sp-f"><span>Au</span><input type="date" class="cg-sp-e" value="'+cgIso(v.e)+'"></label></div>'
+      +'<div class="cg-sp-dates"><div class="cg-sp-f"><span>Du</span><button type="button" class="dpick cg-sp-s" data-iso="'+cgIso(v.s)+'">'+cgDpLabel(cgIso(v.s))+'</button></div><div class="cg-sp-f"><span>Au</span><button type="button" class="dpick cg-sp-e" data-iso="'+cgIso(v.e)+'">'+cgDpLabel(cgIso(v.e))+'</button></div></div>'
       +'<div class="cg-sp-info">'+esc(cgSejInfo(v))+'</div>'
       +'<div class="cg-sp-foot"><button type="button" class="cg-sp-del" data-cg-sp="del">Supprimer le séjour</button><button type="button" class="btn primary sm" data-cg-sp="close">OK</button></div>';
     pop.hidden=false;if(back)back.hidden=false;
     cgRenderVacOverlay();
     if(isNew){var inp=pop.querySelector(".cg-sp-name");if(inp)setTimeout(function(){inp.focus();},0);}
   }
-  function cgSejClose(){var pop=document.getElementById("cg-sejpop"),back=document.getElementById("cg-sejback");if(!cgSejOpenId&&pop&&pop.hidden)return;cgSejOpenId=null;if(pop){pop.hidden=true;pop.innerHTML="";}if(back)back.hidden=true;cgRenderVacOverlay();if(congesPendingRemote&&!isEditing()){var pr=congesPendingRemote;congesPendingRemote=null;applyCongesRemote(pr);}}
+  /* Dates du séjour : le calendrier du module Voyages (#datepop), même libellé que lui */
+  function cgDpLabel(iso){return frDate(iso,{day:"numeric",month:"short",year:"numeric"});}
+  function cgSejClose(){if(typeof closeDatePop==="function")closeDatePop();var pop=document.getElementById("cg-sejpop"),back=document.getElementById("cg-sejback");if(!cgSejOpenId&&pop&&pop.hidden)return;cgSejOpenId=null;if(pop){pop.hidden=true;pop.innerHTML="";}if(back)back.hidden=true;cgRenderVacOverlay();if(congesPendingRemote&&!isEditing()){var pr=congesPendingRemote;congesPendingRemote=null;applyCongesRemote(pr);}}
   function cgSejPlace(){var pop=document.getElementById("cg-sejpop");if(!pop||pop.hidden)return;
     if(!cgSejById(cgSejOpenId)){cgSejClose();return;}
     if(window.matchMedia&&window.matchMedia("(max-width:640px)").matches){pop.style.left="";pop.style.top="";return;}
@@ -590,18 +592,18 @@
     if(spop){
       spop.addEventListener("input",function(e){if(!e.target.classList.contains("cg-sp-name"))return;var v=cgSejById(cgSejOpenId);if(!v)return;v.label=e.target.value;saveConges();cgRenderVacOverlay();});
       spop.addEventListener("change",function(e){var t=e.target;if(!t.classList.contains("cg-sp-s")&&!t.classList.contains("cg-sp-e"))return;var v=cgSejById(cgSejOpenId);if(!v)return;
-        var ps=(spop.querySelector(".cg-sp-s").value||"").split("-"),pe=(spop.querySelector(".cg-sp-e").value||"").split("-");if(ps.length!==3||pe.length!==3)return;
+        var ps=(spop.querySelector(".cg-sp-s").dataset.iso||"").split("-"),pe=(spop.querySelector(".cg-sp-e").dataset.iso||"").split("-");if(ps.length!==3||pe.length!==3)return;
         var ds=new Date(+ps[0],+ps[1]-1,+ps[2]),de=new Date(+pe[0],+pe[1]-1,+pe[2]);if(isNaN(ds)||isNaN(de))return;if(de<ds){var sw=ds;ds=de;de=sw;}
         v.s=cgVK(ds);v.e=cgVK(de);saveConges();renderConges();
-        var nv=cgSejById(cgSejOpenId);if(nv){spop.querySelector(".cg-sp-s").value=cgIso(nv.s);spop.querySelector(".cg-sp-e").value=cgIso(nv.e);var inf=spop.querySelector(".cg-sp-info");if(inf)inf.textContent=cgSejInfo(nv);}});
-      spop.addEventListener("click",function(e){var b=e.target.closest("[data-cg-sp]");if(!b)return;
+        var nv=cgSejById(cgSejOpenId);if(nv){[["s",nv.s],["e",nv.e]].forEach(function(x){var b=spop.querySelector(".cg-sp-"+x[0]);b.dataset.iso=cgIso(x[1]);b.textContent=cgDpLabel(b.dataset.iso);});var inf=spop.querySelector(".cg-sp-info");if(inf)inf.textContent=cgSejInfo(nv);}});
+      spop.addEventListener("click",function(e){var dpk=e.target.closest(".dpick");if(dpk){openDatePicker(dpk);return;}var b=e.target.closest("[data-cg-sp]");if(!b)return;
         if(b.dataset.cgSp==="close"){cgSejClose();return;}
         if(b.dataset.cgSp==="del"){if(!confirm("Supprimer ce séjour ? Les congés posés restent."))return;var c=ensureConges(),id=cgSejOpenId;c.vacs=(c.vacs||[]).filter(function(x){return x.id!==id;});saveConges();cgSejClose();renderConges();}});
       spop.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList.contains("cg-sp-name")){e.preventDefault();cgSejClose();}});
     }
     if(sback)sback.addEventListener("click",function(){cgSejClose();});
-    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&cgSejOpenId)cgSejClose();});
-    document.addEventListener("mousedown",function(e){if(!cgSejOpenId)return;if(e.target.closest("#cg-sejpop")||e.target.closest(".cg-sejtag"))return;cgSejClose();});
+    document.addEventListener("keydown",function(e){if(e.key!=="Escape"||!cgSejOpenId)return;var dpo=document.getElementById("datepop");if(dpo&&!dpo.hidden){closeDatePop();return;}cgSejClose();});
+    document.addEventListener("mousedown",function(e){if(!cgSejOpenId)return;if(e.target.closest("#cg-sejpop")||e.target.closest(".cg-sejtag")||e.target.closest("#datepop"))return;cgSejClose();});
     window.addEventListener("scroll",function(){if(cgSejOpenId)cgSejPlace();},{passive:true});
     /* Tooltip des soldes (style Patrimoine) */
     var solHost=document.getElementById("cg-sol");

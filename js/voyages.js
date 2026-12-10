@@ -962,7 +962,7 @@
   }
   function positionDatePop(anchor){var pop=document.getElementById("datepop"),r=anchor.getBoundingClientRect();var PW=300,PH=pop.offsetHeight||340,M=8,vw=window.innerWidth,vh=window.innerHeight;var top=r.bottom+M;if(top+PH+M>vh&&r.top-PH-M>=M)top=r.top-PH-M;top=Math.max(M,Math.min(top,vh-PH-M));var cx=r.left+r.width/2,half=PW/2,left=Math.max(M+half,Math.min(cx,vw-half-M));pop.style.top=top+"px";pop.style.left=left+"px";pop.style.transform="translateX(-50%)";}
   function closeDatePop(){var pop=document.getElementById("datepop");if(pop)pop.hidden=true;dp.anchor=null;}
-  function pickDate(iso){if(!dp.anchor)return;dp.anchor.dataset.iso=iso;dp.anchor.textContent=frDate(iso,{day:"numeric",month:"short",year:"numeric"});var dl=document.getElementById("m-dur"),s=document.getElementById("m-start"),en=document.getElementById("m-end");if(dl&&s&&en)dl.textContent=durLabel(s.dataset.iso,en.dataset.iso);closeDatePop();}
+  function pickDate(iso){if(!dp.anchor)return;dp.anchor.dataset.iso=iso;dp.anchor.textContent=frDate(iso,{day:"numeric",month:"short",year:"numeric"});var dl=document.getElementById("m-dur"),s=document.getElementById("m-start"),en=document.getElementById("m-end");if(dl&&s&&en)dl.textContent=durLabel(s.dataset.iso,en.dataset.iso);var an=dp.anchor;closeDatePop();an.dispatchEvent(new Event("change",{bubbles:true}));}
   (function(){var pop=document.getElementById("datepop");if(!pop)return;
     pop.addEventListener("click",function(e){var t;
       if((t=e.target.closest("[data-dpnav]"))){dp.m+=parseInt(t.dataset.dpnav,10);if(dp.m<0){dp.m=11;dp.y--;}if(dp.m>11){dp.m=0;dp.y++;}renderDatePop();positionDatePop(dp.anchor);return;}
