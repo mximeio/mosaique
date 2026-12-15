@@ -125,15 +125,15 @@
     ps.forEach(function(p,k){p.prev=ps[k-1]||null;p.next=ps[k+1]||null;p.before=p.prev?p.s-p.prev.e-1:0;p.after=p.next?p.next.s-p.e-1:0;
       for(var x=new Date(p.a);x<=p.b;x.setDate(x.getDate()+1))if(x.getFullYear()===y)by[x.getMonth()+"-"+x.getDate()]=p;});
     return {list:ps,by:by};}
-  /* Nom d'une pause : le premier séjour nommé qui la recouvre, sinon sa date de début ("15 mai") */
-  function cgPauseName(p){var a=p.a,b=p.b,n="";
+  /* Pastille d'une pause voisine : le premier séjour nommé qui la recouvre (bleu plein, comme sur la grille), sinon sa date de début ("15 mai", en gris) */
+  function cgPauseChip(p){var a=p.a,b=p.b,n="";
     (ensureConges().vacs||[]).forEach(function(v){if(n)return;if(cgVD(v.s)<=b&&cgVD(v.e)>=a&&v.label&&v.label.trim())n=v.label.trim();});
-    return n||(a.getDate()+" "+CG_MN[a.getMonth()]+(a.getFullYear()!==congesYear?" "+a.getFullYear():""));}
+    return '<span class="cg-pz-n'+(n?'':' none')+'">'+esc(n||(a.getDate()+" "+CG_MN[a.getMonth()]+(a.getFullYear()!==congesYear?" "+a.getFullYear():"")))+'</span>';}
   /* Frise de la bulle : pause précédente — écart — cette pause (durée) — écart — pause suivante */
   function cgPauseLine(p){var h="";
-    if(p.prev)h+='<span class="cg-pz-n">'+esc(cgPauseName(p.prev))+'</span><span class="cg-pz-g">'+cgGapTxt(p.before)+'</span>';
+    if(p.prev)h+=cgPauseChip(p.prev)+'<span class="cg-pz-g">'+cgGapTxt(p.before)+'</span>';
     h+='<span class="cg-pz-c">'+(p.e-p.s+1)+' j</span>';
-    if(p.next)h+='<span class="cg-pz-g">'+cgGapTxt(p.after)+'</span><span class="cg-pz-n">'+esc(cgPauseName(p.next))+'</span>';
+    if(p.next)h+='<span class="cg-pz-g">'+cgGapTxt(p.after)+'</span>'+cgPauseChip(p.next);
     return h;}
   /* Phrase du haut : prochaine pause (à partir d'aujourd'hui, quelle que soit l'année affichée).
      Les jours restant à poser n'y figurent pas : ils sont dans "Soldes", sous la grille. */
