@@ -263,7 +263,7 @@
   /* Séjour : halo bleu doux (le violet reste aux fériés), nom en pastille pleine sur le bord haut ; au survol du nom, le halo s'allume */
   .cg-halo{position:absolute;border-radius:8px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE;pointer-events:none}
   .cg-halo.on,.cg-halo.hov{background:rgba(59,130,246,.13);box-shadow:inset 0 0 0 2px #2F69AE}
-  .cg-sejtag{position:absolute;pointer-events:auto;cursor:pointer;border:none;margin:0;background:#2F69AE;color:#fff;font:inherit;font-size:10px;font-weight:600;line-height:12px;padding:0 4px;border-radius:3px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+  .cg-sejtag{position:absolute;pointer-events:auto;cursor:pointer;border:none;margin:0;background:#2F69AE;color:#fff;font:inherit;font-size:10px;font-weight:600;line-height:12px;padding:0 4px;border-radius:3px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
   .cg-sejtag.none{background:#ECEAE5;color:#6b665d;font-style:italic}
   .cg-sejtag.on,.cg-sejtag.none.on{background:#1F4C82;color:#fff}
   @media(hover:hover){.cg-sejtag:hover,.cg-sejtag.none:hover{background:#1F4C82;color:#fff}}

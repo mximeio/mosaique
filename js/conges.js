@@ -242,7 +242,10 @@
         var fr=fc.getBoundingClientRect(),lr=lc.getBoundingClientRect();
         {
           var halo=document.createElement("div");halo.className="cg-halo";halo.dataset.cgSej=v.id;halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";if(v.id===cgSejOpenId)halo.className+=" on";ov.appendChild(halo);
-          if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-6)+"px";ov.appendChild(tag);}
+          if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-6)+"px";ov.appendChild(tag);
+            if(tag.scrollWidth>tag.clientWidth)tag.title=tag.textContent+" · "+tag.title;
+            /* Nom trop long en fin de mois : calé sur le bord droit de la grille, sinon il ajoute un défilement horizontal. */
+            var gr=grid.getBoundingClientRect();if(tag.getBoundingClientRect().right>gr.right-5){tag.style.left="auto";tag.style.right=(wr.right-gr.right+5)+"px";}}
         }
       });
     });
