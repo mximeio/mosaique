@@ -242,7 +242,7 @@
         var fr=fc.getBoundingClientRect(),lr=lc.getBoundingClientRect();
         {
           var halo=document.createElement("div");halo.className="cg-halo";halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";if(v.id===cgSejOpenId)halo.className+=" on";ov.appendChild(halo);
-          if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-10)+"px";ov.appendChild(tag);}
+          if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-6)+"px";ov.appendChild(tag);}
         }
       });
     });
