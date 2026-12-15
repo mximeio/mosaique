@@ -125,23 +125,27 @@
     ps.forEach(function(p,k){p.prev=ps[k-1]||null;p.next=ps[k+1]||null;p.before=p.prev?p.s-p.prev.e-1:0;p.after=p.next?p.next.s-p.e-1:0;
       for(var x=new Date(p.a);x<=p.b;x.setDate(x.getDate()+1))if(x.getFullYear()===y)by[x.getMonth()+"-"+x.getDate()]=p;});
     return {list:ps,by:by};}
-  /* Pastille d'une pause voisine : le premier séjour nommé qui la recouvre (bleu plein, comme sur la grille), sinon sa date de début ("15 mai", en gris) */
-  function cgPauseChip(p){var a=p.a,b=p.b,n="";
-    (ensureConges().vacs||[]).forEach(function(v){if(n)return;if(cgVD(v.s)<=b&&cgVD(v.e)>=a&&v.label&&v.label.trim())n=v.label.trim();});
+  /* Nom du séjour entre deux dates : le premier par date, ou le dernier (last). Jamais l'ordre de saisie :
+     une pause peut couvrir plusieurs séjours qui se suivent (Alicante puis Madrid). */
+  function cgSejNameIn(a,b,last){var best=null;
+    (ensureConges().vacs||[]).forEach(function(v){if(cgVD(v.s)>b||cgVD(v.e)<a||!v.label||!v.label.trim())return;
+      if(!best||(last?cgVD(v.e)>cgVD(best.e):cgVD(v.s)<cgVD(best.s)))best=v;});
+    return best?best.label.trim():"";}
+  /* Pastille d'une pause voisine : son séjour nommé le plus proche de la pause survolée (bleu plein, comme sur la grille), sinon sa date de début ("15 mai", en gris) */
+  function cgPauseChip(p,last){var a=p.a,n=cgSejNameIn(p.a,p.b,last);
     return '<span class="cg-pz-n'+(n?'':' none')+'">'+esc(n||(a.getDate()+" "+CG_MN[a.getMonth()]+(a.getFullYear()!==congesYear?" "+a.getFullYear():"")))+'</span>';}
   /* Frise de la bulle : pause précédente — écart — cette pause (durée) — écart — pause suivante */
   function cgPauseLine(p){var h="";
-    if(p.prev)h+=cgPauseChip(p.prev)+'<span class="cg-pz-g">'+cgGapTxt(p.before)+'</span>';
+    if(p.prev)h+=cgPauseChip(p.prev,true)+'<span class="cg-pz-g">'+cgGapTxt(p.before)+'</span>';
     h+='<span class="cg-pz-c">'+(p.e-p.s+1)+' j</span>';
-    if(p.next)h+='<span class="cg-pz-g">'+cgGapTxt(p.after)+'</span>'+cgPauseChip(p.next);
+    if(p.next)h+='<span class="cg-pz-g">'+cgGapTxt(p.after)+'</span>'+cgPauseChip(p.next,false);
     return h;}
   /* Phrase du haut : prochaine pause (à partir d'aujourd'hui, quelle que soit l'année affichée).
      Les jours restant à poser n'y figurent pas : ils sont dans "Soldes", sous la grille. */
   function cgSummaryHTML(){var now=new Date(),ty=now.getFullYear(),t0=new Date(ty,now.getMonth(),now.getDate()),next=null,cur=null,parts=[];
     [ty,ty+1].forEach(function(y){if(next)return;cgPauses(y).forEach(function(p){if(next)return;var s0=cgDoyDate(y,p.s),e0=cgDoyDate(y,p.e);if(e0<t0)return;if(s0<=t0){if(!cur)cur={s:s0,e:e0};return;}next={s:s0,e:e0};});});
-    function sejName(a,b){var n="";(ensureConges().vacs||[]).forEach(function(v){if(n)return;var vs=cgVD(v.s),ve=cgVD(v.e);if(vs<=b&&ve>=a&&v.label&&v.label.trim())n=v.label.trim();});return n;}
-    if(cur){var nc=sejName(cur.s,cur.e);parts.push('<b>En pause</b> jusqu’au '+cur.e.getDate()+" "+CG_MN[cur.e.getMonth()]+(nc?" ("+esc(nc)+")":""));}
-    else if(next){var dn=Math.round((next.s-t0)/86400000),nn=sejName(next.s,next.e);parts.push("Prochaine pause <b>"+(dn===1?"demain":"dans "+dn+" jours")+"</b>"+(nn?" ("+esc(nn)+")":""));}
+    if(cur){var nc=cgSejNameIn(t0,cur.e)||cgSejNameIn(cur.s,cur.e,true);parts.push('<b>En pause</b> jusqu’au '+cur.e.getDate()+" "+CG_MN[cur.e.getMonth()]+(nc?" ("+esc(nc)+")":""));}
+    else if(next){var dn=Math.round((next.s-t0)/86400000),nn=cgSejNameIn(next.s,next.e);parts.push("Prochaine pause <b>"+(dn===1?"demain":"dans "+dn+" jours")+"</b>"+(nn?" ("+esc(nn)+")":""));}
     return parts.join(" · ");}
   /* Texte d'aide sous les boutons de l'Édition, selon le bouton choisi */
   function cgHintText(brushes){var a=congesActive,touch=cgTouchScreen();
