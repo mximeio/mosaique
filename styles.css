@@ -260,13 +260,13 @@
   .cg-gridwrap{position:relative;display:inline-block;vertical-align:top}
   @media(min-width:761px){.cg-gridwrap{display:block;width:100%}table.cg{width:100%}table.cg th.cg-dh{width:auto}}
   .cg-vac-ov{position:absolute;inset:0;pointer-events:none;z-index:5}
-  /* Séjour : halo bleu doux (le violet reste aux fériés), nom posé sur le bord haut */
+  /* Séjour : halo bleu doux (le violet reste aux fériés), nom en pastille pleine sur le bord haut ; au survol du nom, le halo s'allume */
   .cg-halo{position:absolute;border-radius:8px;background:rgba(59,130,246,.07);box-shadow:inset 0 0 0 1.5px #9EC0EE;pointer-events:none}
-  .cg-halo.on{background:rgba(59,130,246,.13);box-shadow:inset 0 0 0 2px #2F69AE}
-  .cg-sejtag{position:absolute;pointer-events:auto;cursor:pointer;border:none;margin:0;background:var(--color-surface);color:#2F69AE;font:inherit;font-size:10px;font-weight:600;line-height:12px;padding:0 4px;border-radius:3px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
-  .cg-sejtag:hover,.cg-sejtag.on{background:#2F69AE;color:#fff}
-  .cg-sejtag.none{color:var(--color-text-soft);font-style:italic}
-  .cg-sejtag.none:hover,.cg-sejtag.none.on{color:#fff}
+  .cg-halo.on,.cg-halo.hov{background:rgba(59,130,246,.13);box-shadow:inset 0 0 0 2px #2F69AE}
+  .cg-sejtag{position:absolute;pointer-events:auto;cursor:pointer;border:none;margin:0;background:#2F69AE;color:#fff;font:inherit;font-size:10px;font-weight:600;line-height:12px;padding:0 4px;border-radius:3px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+  .cg-sejtag.none{background:#ECEAE5;color:#6b665d;font-style:italic}
+  .cg-sejtag.on,.cg-sejtag.none.on{background:#1F4C82;color:#fff}
+  @media(hover:hover){.cg-sejtag:hover,.cg-sejtag.none:hover{background:#1F4C82;color:#fff}}
   .cg-ro-on .cg-sejtag{pointer-events:none}
   /* Bulle du glisser : nombre de jours et ce qu'il restera */
   .cg-dragtip{position:fixed;z-index:520;pointer-events:none;background:var(--color-text);color:#fff;font-size:11px;font-weight:600;line-height:1.3;padding:5px 9px;border-radius:7px;white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,.18)}

@@ -241,7 +241,7 @@
         if(!fc||!lc)return;
         var fr=fc.getBoundingClientRect(),lr=lc.getBoundingClientRect();
         {
-          var halo=document.createElement("div");halo.className="cg-halo";halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";if(v.id===cgSejOpenId)halo.className+=" on";ov.appendChild(halo);
+          var halo=document.createElement("div");halo.className="cg-halo";halo.dataset.cgSej=v.id;halo.style.cssText="left:"+(fr.left-wr.left-3)+"px;top:"+(fr.top-wr.top-3)+"px;width:"+((lr.right-fr.left)+6)+"px;height:"+(fr.height+6)+"px;";if(v.id===cgSejOpenId)halo.className+=" on";ov.appendChild(halo);
           if(si===0){var named=!!(v.label&&v.label.trim()),tag=document.createElement("button");tag.type="button";tag.className="cg-sejtag"+(named?"":" none")+(v.id===cgSejOpenId?" on":"");tag.textContent=named?v.label.trim():"Sans nom";tag.dataset.cgSej=v.id;tag.title=cgSejDates(v);tag.style.left=(fr.left-wr.left+2)+"px";tag.style.top=(fr.top-wr.top-6)+"px";ov.appendChild(tag);}
         }
       });
@@ -587,6 +587,8 @@
       tip.addEventListener("mouseleave",function(){cgScheduleTipHide();});
     }
     var sov=document.getElementById("cg-vac-ov");
+    /* Survol d'un nom : allume tous les morceaux du séjour (un par mois). Souris seulement : au toucher, l'état resterait collé. */
+    if(sov)["pointerover","pointerout"].forEach(function(ev){sov.addEventListener(ev,function(e){var t=e.target.closest(".cg-sejtag");if(!t||e.pointerType!=="mouse")return;Array.prototype.forEach.call(sov.querySelectorAll(".cg-halo"),function(h){h.classList.toggle("hov",ev==="pointerover"&&h.dataset.cgSej===t.dataset.cgSej);});});});
     if(sov)sov.addEventListener("click",function(e){var t=e.target.closest(".cg-sejtag");if(!t||congesReadOnly)return;e.stopPropagation();if(cgSejOpenId===t.dataset.cgSej)cgSejClose();else cgSejOpen(t.dataset.cgSej,false);});
     var spop=document.getElementById("cg-sejpop"),sback=document.getElementById("cg-sejback");
     if(spop){
